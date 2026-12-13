@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OSINT Atlas — annuaire d'outils OSINT</title>
+  <meta name="description" content="Plus de 1 100 outils OSINT classés par catégorie, avec recherche, filtres, favoris et vue en arbre.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='13' fill='none' stroke='%2338bdf8' stroke-width='3'/><circle cx='16' cy='16' r='4' fill='%2338bdf8'/></svg>">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="apple-touch-icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <script>
+    try { const t = localStorage.getItem('osint-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn only-mobile" id="menuBtn" aria-label="Catégories">☰</button>
+    <a class="brand" href="#" id="homeLink">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="16" r="4" fill="currentColor"/></svg>
+      <span>OSINT <b>Atlas</b></span>
+    </a>
+
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z" fill="currentColor"/></svg>
+      <input id="q" type="search" placeholder="Rechercher un outil, une entrée (email, IP…), une catégorie" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </div>
+
+    <nav class="views" role="tablist">
+      <button role="tab" data-view="list" class="active">Liste</button>
+      <button role="tab" data-view="tree">Arbre</button>
+      <button role="tab" data-view="case">Enquête</button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="caseBtn" title="Mode enquête (e)">🕵️ <span id="caseCount"></span></button>
+      <button class="icon-btn" id="favBtn" title="Mes favoris">★ <span id="favCount">0</span></button>
+      <button class="icon-btn" id="randomBtn" title="Outil au hasard">🎲</button>
+      <button class="icon-btn" id="themeBtn" title="Changer de thème">◐</button>
+    </div>
+  </header>
+
+  <section class="filters" id="filters">
+    <div class="chip-group" data-filter="pricing">
+      <span class="label">Prix</span>
+      <button class="chip" data-value="free">Gratuit</button>
+      <button class="chip" data-value="freemium">Freemium</button>
+      <button class="chip" data-value="paid">Payant</button>
+    </div>
+    <div class="chip-group" data-filter="opsec">
+      <span class="label">OpSec</span>
+      <button class="chip" data-value="passive" title="Ne contacte pas la cible">Passif</button>
+      <button class="chip" data-value="active" title="Peut interagir avec la cible">Actif</button>
+    </div>
+    <div class="chip-group" data-filter="flags">
+      <span class="label">Type</span>
+      <button class="chip" data-value="local" title="Outil à installer localement">Installation locale</button>
+      <button class="chip" data-value="noReg" title="Aucun compte requis">Sans inscription</button>
+      <button class="chip" data-value="api">API</button>
+      <button class="chip" data-value="dork">Google Dork</button>
+    </div>
+    <div class="chip-group" data-filter="source">
+      <span class="label">Source</span>
+      <button class="chip" data-value="OSINT Framework">OSINT Framework</button>
+      <button class="chip" data-value="OSINT Guide">OSINT Guide</button>
+      <button class="chip" data-value="OSINT Atlas">Mes ajouts</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="hideDown" checked> Masquer les outils hors service</label>
+    <button class="link-btn" id="resetFilters" hidden>Réinitialiser</button>
+  </section>
+
+  <div class="layout" id="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">Catégories</div>
+      <nav id="catTree"></nav>
+      <footer class="credits">
+        <button class="link-btn" data-action="shortcuts">⌨ Raccourcis clavier (?)</button><br>
+        Liens complémentaires référencés par <a href="https://www.osintguide.com" target="_blank" rel="noopener">OSINT Guide</a>.
+        <p class="disclaimer"><b>Avertissement :</b> le contenu répertorié sur OSINT Atlas est exclusivement destiné à des fins éducatives et ne vise pas à encourager des activités illégales. Utilisez le contenu du site et accédez aux outils répertoriés à vos propres risques.</p>
+      </footer>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main" id="main">
+      <div id="listView"></div>
+      <div id="caseView" hidden></div>
+      <div id="treeView" hidden>
+        <div class="tree-toolbar">
+          <button class="btn" id="treeExpand">Tout déplier</button>
+          <button class="btn" id="treeCollapse">Replier</button>
+          <button class="btn" id="treeCenter">Recentrer</button>
+          <span class="hint">Molette pour zoomer · glisser pour se déplacer · clic sur un outil pour les détails</span>
+        </div>
+        <svg id="treeSvg"></svg>
+      </div>
+    </main>
+  </div>
+
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <button class="icon-btn drawer-close" id="drawerClose" aria-label="Fermer">✕</button>
+    <div id="drawerBody"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="data/data.js"></script>
+  <script src="data/custom.js"></script>
+  <script src="data/extra.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
